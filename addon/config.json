@@ -1,9 +1,9 @@
 {
   "name": "Emulated HUE (Fork)",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "image": "ghcr.io/kindofnerdy/emulated-hue",
   "slug": "emulated_hue_fork",
-  "description": "Hue Emulation for Home Assistant (fork: lowest free light ID, label filter)",
+  "description": "Hue Emulation for Home Assistant (maintained fork, works with Ambilight+Hue)",
   "url": "https://github.com/KindOfNerdy/emulated-hue",
   "arch": ["aarch64", "amd64"],
   "stage": "stable",
