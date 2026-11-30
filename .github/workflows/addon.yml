@@ -52,6 +52,8 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/kindofnerdy/emulated-hue
+  # last line of the newest changelog section and of every release note
+  SUPPORT_LINE: "Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕"
 
 jobs:
   prepare:
@@ -213,7 +215,15 @@ jobs:
           if [ "${{ needs.prepare.outputs.bumped }}" = "true" ]; then
             current=$(jq -r .version addon/config.json)
             sed -i "s/\"version\": \"$current\"/\"version\": \"$version\"/" addon/config.json
-            awk -v v="$version" -v r="$REASON" '!done && /^## /{print "## " v; print ""; print "- " r; print ""; done=1} {print}' addon/CHANGELOG.md > changelog.new
+            # new section above the newest one; the support line moves along
+            # to the end of the newest section (HA only shows that section)
+            awk -v v="$version" -v r="$REASON" -v s="$SUPPORT_LINE" '
+              $0 == s { skip = 1; next }
+              skip && /^$/ { skip = 0; next }
+              { skip = 0 }
+              !done && /^## / { print "## " v; print ""; print "- " r; print ""; print s; print ""; done = 1 }
+              { print }
+            ' addon/CHANGELOG.md > changelog.new
             mv changelog.new addon/CHANGELOG.md
             msg="Bump add-on version to $version (automatic rebuild)"
           fi
@@ -251,7 +261,7 @@ jobs:
           if [ ! -s notes.md ]; then
             echo "Add-on version ${{ needs.prepare.outputs.version }}" > notes.md
           fi
-          printf '\nEnjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕\n' >> notes.md
+          grep -qxF "$SUPPORT_LINE" notes.md || printf '\n%s\n' "$SUPPORT_LINE" >> notes.md
 
       - name: Create release
         if: ${{ needs.prepare.outputs.dev != 'true' }}
