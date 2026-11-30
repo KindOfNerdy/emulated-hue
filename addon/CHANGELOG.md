@@ -1,5 +1,12 @@
 # Changelog
 
+Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
+
+## 0.4.2
+
+- The light `config` in the Hue API is no longer nested twice (`config.config`), it matches a real bridge now.
+- Links in Home Assistant notifications (pairing, cleanup) include the HTTP port if it is not 80.
+
 ## 0.4.1
 
 - Automatic rebuild on an updated base image or s6-overlay (security updates).

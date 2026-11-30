@@ -213,7 +213,7 @@ jobs:
           if [ "${{ needs.prepare.outputs.bumped }}" = "true" ]; then
             current=$(jq -r .version addon/config.json)
             sed -i "s/\"version\": \"$current\"/\"version\": \"$version\"/" addon/config.json
-            awk -v v="$version" -v r="$REASON" 'NR==1{print; print ""; print "## " v; print ""; print "- " r; next} {print}' addon/CHANGELOG.md > changelog.new
+            awk -v v="$version" -v r="$REASON" '!done && /^## /{print "## " v; print ""; print "- " r; print ""; done=1} {print}' addon/CHANGELOG.md > changelog.new
             mv changelog.new addon/CHANGELOG.md
             msg="Bump add-on version to $version (automatic rebuild)"
           fi
@@ -251,7 +251,7 @@ jobs:
           if [ ! -s notes.md ]; then
             echo "Add-on version ${{ needs.prepare.outputs.version }}" > notes.md
           fi
-          printf '\nEnjoying the add-on? A ⭐ on GitHub helps others find it.\n' >> notes.md
+          printf '\nEnjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕\n' >> notes.md
 
       - name: Create release
         if: ${{ needs.prepare.outputs.dev != 'true' }}
