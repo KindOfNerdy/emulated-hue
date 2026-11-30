@@ -251,6 +251,7 @@ jobs:
           if [ ! -s notes.md ]; then
             echo "Add-on version ${{ needs.prepare.outputs.version }}" > notes.md
           fi
+          printf '\nEnjoying the add-on? A ⭐ on GitHub helps others find it.\n' >> notes.md
 
       - name: Create release
         if: ${{ needs.prepare.outputs.dev != 'true' }}
