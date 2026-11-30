@@ -5,6 +5,10 @@ using Home Assistant lights as an Ambilight+Hue extension.
 
 Differences to the official add-on:
 
+- Runs on current dependencies (the upstream image crashes at startup with pydantic 2).
+- Colour temperature works with current Home Assistant again (kelvin only).
+- Hue and saturation keep their decimals; brightness is capped at 254.
+- The saved light state is used at startup until Home Assistant reports the current one.
 - New lights get the lowest free light ID instead of `max + 1`.
 - Optional `include_labels` filter: only lights carrying a given Home Assistant
   label are exported.

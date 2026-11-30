@@ -1,7 +1,22 @@
 # Hue Emulation for Home Assistant
 
+[![GitHub stars](https://img.shields.io/github/stars/KindOfNerdy/emulated-hue?style=social)](https://github.com/KindOfNerdy/emulated-hue)
+
 Convert your Home Assistant instance to a fully functional Philips HUE bridge!
 Control all lights connected to your Home Assistant box with HUE compatible apps/devices like the official Hue app, Hue essentials and Philips Ambilight+Hue etc.
+
+This is a fork of [hass-emulated-hue/core](https://github.com/hass-emulated-hue/core). All credit for the emulator goes to the original authors. The upstream project has had no release since 2023 and its current image no longer starts, so this fork keeps it running as a Home Assistant add-on. It is not meant to take over the upstream project.
+
+## What this fork changes
+
+- Runs on current dependencies (pydantic 2, zeroconf 0.154 and others); the upstream image crashes at startup with pydantic 2.
+- Colour temperature works with current Home Assistant again (Home Assistant only reports and accepts kelvin now).
+- Hue and saturation are no longer rounded down to whole degrees and percent.
+- Brightness reported to Hue clients is capped at 254.
+- The saved light state is used at startup until Home Assistant reports the current one.
+- New lights get the lowest free light ID instead of `max + 1` (Philips TVs only list IDs up to 63); a notification with a cleanup link shows up if an ID is higher.
+- Optional `include_labels` filter: only lights carrying a given Home Assistant label are exported.
+- Its own image (`ghcr.io/kindofnerdy/emulated-hue`, amd64 and aarch64), security-scanned and rebuilt automatically when the base image or Debian packages get updates.
 
 ## Features
 - Your Areas in Home Assistant will be auto created as rooms in the HUE app.
@@ -18,10 +33,15 @@ Control all lights connected to your Home Assistant box with HUE compatible apps
 - You'd like to sync your lights with your TV/game (e.g. HUE Sync, Ambilight+HUE).
 
 ## How to run/install/use this thing ?
-- Add the custom repository to the Home Assistant supervisor's add-on store: 
-  https://github.com/KindOfNerdy/emulated-hue
-- Install the Emulated HUE addon from the addon-store
-- Start the newly installed addon and it will work instantly
+1. Add this repository to the add-on store (URL: `https://github.com/KindOfNerdy/emulated-hue`):
+
+   [![Open your Home Assistant instance and show the add add-on repository dialog with this repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FKindOfNerdy%2Femulated-hue)
+
+2. Install the **Emulated HUE (Fork)** add-on:
+
+   [![Open your Home Assistant instance and show the dashboard of an add-on.](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=01b3ed0a_emulated_hue_fork&repository_url=https%3A%2F%2Fgithub.com%2FKindOfNerdy%2Femulated-hue)
+
+3. Start the add-on and it will work instantly. Do not run it next to the official add-on (same ports).
 
 Once started, it will be available as a HUE bridge on your network.
 
@@ -55,7 +75,7 @@ The next step we have in mind is, if you own official HUE lights connected to ZH
 - Create HUE scenes, push to HASS scenes ?
 - Support for routines / automations ?
 
-Please use the Github issue tracker for feature requests (including motivation) and off course for reporting any issues you may find!
+Please use the [issue tracker of this fork](https://github.com/KindOfNerdy/emulated-hue/issues) for problems with the add-on.
 
 
 ## FAQ
@@ -93,3 +113,8 @@ The current approach gives you the flexibility of running the emulated HUE bridg
 
 #### How can I detect when entertainment is started?
 We now provide a binary sensor `binary_sensor.emulated_hue_entertainment_active` that will allow you to detect this event in Home Assistant.
+
+
+## Support
+
+If this keeps your Ambilight+Hue running, a ⭐ on GitHub helps others find the add-on. And if you like, you can [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
