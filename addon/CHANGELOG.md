@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Automatic rebuild on an updated base image or s6-overlay (security updates).
+
 ## 0.4.0
 
 - Colour temperature works with current Home Assistant again (it only reports and accepts kelvin now; before, clients always saw 153 and setting a colour temperature failed).
