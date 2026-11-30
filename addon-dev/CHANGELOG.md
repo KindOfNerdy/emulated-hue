@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2-dev.1
+
+- Fix: the light `config` in the Hue API is no longer nested twice (`config.config`), it matches a real bridge now.
+- Fix: links in Home Assistant notifications (pairing, cleanup) include the HTTP port if it is not 80.
+
 ## 0.4.0-dev.7
 
 - Fix: colour temperature works with current Home Assistant again. It only reports and accepts kelvin now; the add-on converts to and from the mireds of the Hue API (state, range and commands). Before, clients always saw 153 and setting a colour temperature failed.
