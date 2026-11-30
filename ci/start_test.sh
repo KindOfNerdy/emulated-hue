@@ -90,6 +90,9 @@ color=$(jq -c '[.[] | select(.state.colormode == "hs")][0]' <<<"$lights")
 [ -n "$color" ] && [ "$color" != "null" ] || fail "no light in colormode hs: $lights"
 jq -e '.state.on == true and .state.bri == 128 and .state.hue == 5354 and .state.sat == 216' \
   <<<"$color" >/dev/null || fail "unexpected colour light state: $color"
+# config is flat like on a real bridge, not nested twice (upstream #399)
+jq -e '.config.archetype and (.config | has("config") | not)' <<<"$color" >/dev/null \
+  || fail "light config not flat: $color"
 
 app_log=$(docker logs ehue-app 2>&1)
 ha_log=$(docker logs ehue-fakeha 2>&1)

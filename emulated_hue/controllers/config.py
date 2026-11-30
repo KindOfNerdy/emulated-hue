@@ -121,6 +121,14 @@ class Config:
         return self._ip_addr
 
     @property
+    def base_url(self) -> str:
+        """Return the URL users reach the bridge at (for links in notifications)."""
+        port = 80 if self.use_default_ports else self.http_port
+        if port == 80:
+            return f"http://{self.ip_addr}"
+        return f"http://{self.ip_addr}:{port}"
+
+    @property
     def mac_addr(self) -> str:
         """Return mac address of the emulated bridge."""
         return self._mac_addr
@@ -221,7 +229,7 @@ class Config:
         )
         if not self._cleanup_token:
             self._cleanup_token = create_secure_string(32)
-        url = f"http://{self.ip_addr}/cleanup/{self._cleanup_token}"
+        url = f"{self.base_url}/cleanup/{self._cleanup_token}"
         msg = (
             f"The light `{entity_id}` got the id {light_id}. Some clients (e.g. a "
             f"Philips TV for Ambilight+Hue) only list lights with an id up to "
@@ -542,7 +550,7 @@ class Config:
         # create persistent notification in hass
         # user can click the link in the notification to enable linking
 
-        url = f"http://{self.ip_addr}/link/{self._link_mode_discovery_key}"
+        url = f"{self.base_url}/link/{self._link_mode_discovery_key}"
         msg = "Click the link below to enable pairing mode on the virtual bridge:\n\n"
         msg += f"**[Enable link mode]({url})**"
 
