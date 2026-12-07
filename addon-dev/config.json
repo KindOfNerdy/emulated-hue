@@ -1,6 +1,6 @@
 {
   "name": "Emulated HUE (Fork, Dev)",
-  "version": "0.5.0-dev.1",
+  "version": "0.5.0-dev.2",
   "image": "ghcr.io/kindofnerdy/emulated-hue",
   "slug": "emulated_hue_fork_dev",
   "description": "Development build of the fork: own ports and data directory, no Hue discovery",
@@ -44,7 +44,8 @@
         "zone_names": "str?",
         "interval_ms": "int(100,5000)?",
         "decay_ms": "int(0,10000)?",
-        "max_colors": "int(1,20)?"
+        "max_colors": "int(1,20)?",
+        "dark_threshold": "int(0,100)?"
       }
     ]
   }

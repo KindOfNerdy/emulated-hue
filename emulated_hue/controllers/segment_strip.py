@@ -7,7 +7,9 @@ strip and sent as a single Zigbee2MQTT `segment_colors` command via the
 Home Assistant `mqtt.publish` service, at most every `interval_ms`.
 
 Brightness rises at once and decays slowly (`decay_ms`), so short highlights
-stay visible although the strip is only updated a few times per second.
+stay visible although the strip is only updated a few times per second. The
+strip has a single brightness: segments show their hue at full strength, much
+darker ones are switched off (`dark_threshold`).
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ DEFAULT_ZONE_NAMES = {2: ["bottom", "top"], 3: ["bottom", "middle", "top"]}
 
 BRIGHTNESS_STEP = 8
 COLOR_STEP = 8
+HUE_TOLERANCE = 32  # max channel change (0-255) that is not sent on its own
 RETRY_SECONDS = 5
 
 RGB = tuple[float, float, float]
@@ -191,6 +194,33 @@ def reduce_colors(
     return [nearest(color) for color in colors]  # type: ignore[misc]
 
 
+def full_hue(color: RGB | tuple[int, int, int]) -> tuple[int, int, int]:
+    """Scale a color to full strength, rounded to COLOR_STEP (only the hue is kept)."""
+    top = max(color)
+    if top <= 0:
+        return (0, 0, 0)
+    return tuple(  # type: ignore[return-value]
+        min(255, round(c * 255 / top / COLOR_STEP) * COLOR_STEP) for c in color
+    )
+
+
+def segment_hues(
+    colors: list[RGB], brightness: float, dark_threshold: int, max_colors: int
+) -> list[tuple[int, int, int]]:
+    """
+    Turn gradient colors into what the strip can show.
+
+    Zigbee2MQTT converts each segment color to xy, so the strength of a color is
+    lost and the strip has one brightness for all segments. Every segment gets
+    its hue at full strength; segments darker than dark_threshold percent of the
+    brightest one are switched off (black).
+    """
+    limit = brightness * dark_threshold / 100
+    hues = [full_hue(c) if max(c) >= max(limit, 1) else (0, 0, 0) for c in colors]
+    # merged colors are averages: bring them back to full strength
+    return [full_hue(c) for c in reduce_colors(hues, max_colors)]
+
+
 def peak_hold(shown: RGB, target: RGB, alpha: float) -> RGB:
     """Follow rising channels at once, let falling channels decay by alpha."""
     return tuple(  # type: ignore[return-value]
@@ -210,6 +240,7 @@ class SegmentStripConfig:
     interval_ms: int = 350
     decay_ms: int = 1000
     max_colors: int = 5
+    dark_threshold: int = 15
 
     @classmethod
     def from_dict(cls, data: dict) -> SegmentStripConfig:
@@ -241,6 +272,9 @@ class SegmentStripConfig:
             interval_ms=int(data.get("interval_ms") or 350),
             decay_ms=int(data.get("decay_ms") if data.get("decay_ms") is not None else 1000),
             max_colors=int(data.get("max_colors") or 5),
+            dark_threshold=int(
+                data.get("dark_threshold") if data.get("dark_threshold") is not None else 15
+            ),
         )
 
 
@@ -376,24 +410,27 @@ class SegmentStrip:
             colors = [(0, 0, 0)] * self.config.segments
             strip_brightness = 1
         else:
-            # the strip has one global brightness: normalize the gradient to it
-            gradient_colors = gradient(self._shown, self.config.segments)
-            # coarse color steps, so slow decays do not send a command for every tiny change
-            colors = [
-                tuple(
-                    min(255, round(c * 255 / brightness / COLOR_STEP) * COLOR_STEP) for c in color
-                )
-                for color in gradient_colors
-            ]
-            colors = reduce_colors(colors, self.config.max_colors)  # type: ignore[arg-type]
+            colors = segment_hues(
+                gradient(self._shown, self.config.segments),
+                brightness,
+                self.config.dark_threshold,
+                self.config.max_colors,
+            )
             # coarse steps: every brightness change is one more Zigbee command
             strip_brightness = max(
                 1, min(254, round(brightness / BRIGHTNESS_STEP) * BRIGHTNESS_STEP)
             )
 
         key = (strip_brightness, tuple(colors))
-        if key == self._last_sent:
-            return busy
+        if self._last_sent is not None and self._last_sent[0] == strip_brightness:
+            # small hue shifts (rounding, merging) are not worth a command: they flicker
+            change = max(
+                abs(a[k] - b[k])
+                for a, b in zip(self._last_sent[1], colors, strict=True)
+                for k in range(3)
+            )
+            if change <= HUE_TOLERANCE:
+                return busy
         payload: dict[str, Any] = {
             "segment_colors": [
                 {"segment": i + 1, "color": {"r": c[0], "g": c[1], "b": c[2]}}

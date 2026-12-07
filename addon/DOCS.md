@@ -70,6 +70,10 @@ segment_strips:
 - `decay_ms`: how long brighter colors take to fade (default 1000, 0 = off).
   Rising brightness is shown at once, so short highlights stay visible.
 - `max_colors`: the gradient is reduced to this many colors (default 5).
+- `dark_threshold`: segments darker than this percentage of the brightest zone
+  are switched off (default 15). Zigbee2MQTT sends only the hue of each segment
+  and one brightness for the whole strip, so a segment cannot be dimmed on its
+  own; the strip brightness follows the brightest zone.
 
 After adding a strip, restart the add-on and search for new lights in the
 client. Remove the old single strip light there. On a Philips TV, place the

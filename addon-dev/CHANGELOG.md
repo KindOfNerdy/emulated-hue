@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0-dev.2
+
+- Segment strips: each segment shows its hue at full strength, much darker segments are switched off (`dark_threshold`, default 15 %). The strip only has one brightness; dim colours turned whitish and flickered before.
+
 ## 0.5.0-dev.1
 
 - New option `segment_strips`: export an LED strip with addressable segments (Zigbee2MQTT `segment_colors`, e.g. Aqara T1) as several zone lights; the zones are blended into a gradient, highlights fade out slowly.

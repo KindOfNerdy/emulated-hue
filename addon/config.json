@@ -38,7 +38,8 @@
         "zone_names": "str?",
         "interval_ms": "int(100,5000)?",
         "decay_ms": "int(0,10000)?",
-        "max_colors": "int(1,20)?"
+        "max_colors": "int(1,20)?",
+        "dark_threshold": "int(0,100)?"
       }
     ]
   }
