@@ -120,7 +120,7 @@ curl -fs --max-time 5 -X PUT -d '{"on": true, "bri": 100, "hue": 10000, "sat": 2
   "http://localhost:8080/api/$USER_ID/lights/$(jq -r 'to_entries[] | select(.value.state.colormode == "hs") | .key' <<<"$lights")/state" \
   >/dev/null || fail "PUT colour light state failed"
 curl -fs --max-time 5 -X PUT -d '{"on": false}' \
-  "http://localhost:8080/api/$USER_ID/lights/$(jq -r 'to_entries[] | select(.value.state.colormode == null) | .key' <<<"$lights")/state" \
+  "http://localhost:8080/api/$USER_ID/lights/$(jq -r 'to_entries[] | select(.value.name == "Test Lamp") | .key' <<<"$lights")/state" \
   >/dev/null || fail "PUT dimmable light state failed"
 on_call=""; off_call=""
 for _ in $(seq 1 10); do
