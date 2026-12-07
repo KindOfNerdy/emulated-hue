@@ -1,6 +1,6 @@
 {
   "name": "Emulated HUE (Fork)",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "image": "ghcr.io/kindofnerdy/emulated-hue",
   "slug": "emulated_hue_fork",
   "description": "Hue Emulation for Home Assistant (maintained fork, works with Ambilight+Hue)",

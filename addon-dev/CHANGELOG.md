@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0-dev.3
+
+- Segment strips: `dark_threshold` defaults to 30 %, dark zones switch off earlier.
+
 ## 0.5.0-dev.2
 
 - Segment strips: each segment shows its hue at full strength, much darker segments are switched off (`dark_threshold`, default 15 %). The strip only has one brightness; dim colours turned whitish and flickered before.

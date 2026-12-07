@@ -240,7 +240,7 @@ class SegmentStripConfig:
     interval_ms: int = 350
     decay_ms: int = 1000
     max_colors: int = 5
-    dark_threshold: int = 15
+    dark_threshold: int = 30
 
     @classmethod
     def from_dict(cls, data: dict) -> SegmentStripConfig:
@@ -273,7 +273,7 @@ class SegmentStripConfig:
             decay_ms=int(data.get("decay_ms") if data.get("decay_ms") is not None else 1000),
             max_colors=int(data.get("max_colors") or 5),
             dark_threshold=int(
-                data.get("dark_threshold") if data.get("dark_threshold") is not None else 15
+                data.get("dark_threshold") if data.get("dark_threshold") is not None else 30
             ),
         )
 
