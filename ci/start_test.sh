@@ -174,6 +174,8 @@ jq -e '.payload | fromjson | .state == "ON" and (.segment_colors | length == 10)
   and .segment_colors[0].color.r > 200 and .segment_colors[0].color.g < 50
   and .segment_colors[9].color.r < 50' <<<"$strip_data" >/dev/null \
   || fail "unexpected strip payload: ${strip_call:-none}"
+# pause: commands within the throttle time (150 ms) of a light are dropped
+sleep 1
 curl -fs --max-time 5 -X PUT -d '{"on": false}' \
   "http://localhost:8080/api/$USER_ID/lights/$(zone_id "Test Strip bottom")/state" \
   >/dev/null || fail "PUT strip zone off failed"
