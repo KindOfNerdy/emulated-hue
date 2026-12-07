@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0-dev.1
+
+- New option `segment_strips`: export an LED strip with addressable segments (Zigbee2MQTT `segment_colors`, e.g. Aqara T1) as several zone lights; the zones are blended into a gradient, highlights fade out slowly.
+
 ## 0.4.2-dev.1
 
 - Fix: the light `config` in the Hue API is no longer nested twice (`config.config`), it matches a real bridge now.

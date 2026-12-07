@@ -3,7 +3,8 @@
 # and checks that the app connects, loads the full state and serves the Hue API,
 # including the light list with a colour light (fractional hs values from HA),
 # the control path (Hue state changes arrive as Home Assistant service calls) and
-# discovery (mDNS and SSDP answers, ci/discovery_check.py).
+# discovery (mDNS and SSDP answers, ci/discovery_check.py) and a segment strip
+# (LED strip exported as zone lights, sent as one mqtt.publish with segment_colors).
 # The data directory is seeded with an API user so the light list can be read
 # without pairing.
 #
@@ -39,7 +40,9 @@ DATA_DIR=$(mktemp -d)
 chmod 777 "$DATA_DIR"
 cat > "$DATA_DIR/emulated_hue.json" <<EOF
 {"users": {"$USER_ID": {"name": "ci#start_test", "clientkey": "00000000000000000000000000000000",
-  "create date": "2026-01-01T00:00:00", "username": "$USER_ID"}}}
+  "create date": "2026-01-01T00:00:00", "username": "$USER_ID"}},
+ "segment_strips": [{"entity_id": "light.test_strip", "mqtt_topic": "zigbee2mqtt/Test Strip",
+  "segments": 10, "zones": 3}]}
 EOF
 
 docker network create "$NET" >/dev/null
@@ -79,13 +82,15 @@ discovery=$(docker run --rm --network "$NET" -v "$CI_DIR:/ci:ro" --entrypoint py
   /ci/discovery_check.py "$bridge_id" 2>&1) || fail "discovery check failed: $discovery"
 echo "$discovery"
 
-# light list: both fake lights must be exported, the colour light with its
+# light list: both fake lights and the 3 strip zones (instead of the strip) must be exported, the colour light with its
 # hs values converted from HA degrees/percent (29.412, 85.098) to Hue (0-65535, 0-254)
 lights=$(curl -fs --max-time 10 "http://localhost:8080/api/$USER_ID/lights") \
   || fail "light list not served"
 echo "Lights: $lights"
-jq -e 'type == "object" and length == 2' <<<"$lights" >/dev/null \
-  || fail "expected 2 lights in: $lights"
+jq -e 'type == "object" and length == 5' <<<"$lights" >/dev/null \
+  || fail "expected 5 lights in: $lights"
+jq -e '[.[].name] | sort == ["Test Color Lamp", "Test Lamp", "Test Strip bottom", "Test Strip middle", "Test Strip top"]' \
+  <<<"$lights" >/dev/null || fail "strip zones not exported as expected: $lights"
 color=$(jq -c '[.[] | select(.state.colormode == "hs")][0]' <<<"$lights")
 [ -n "$color" ] && [ "$color" != "null" ] || fail "no light in colormode hs: $lights"
 jq -e '.state.on == true and .state.bri == 128 and .state.hue == 5354 and .state.sat == 216' \
@@ -98,7 +103,7 @@ app_log=$(docker logs ehue-app 2>&1)
 ha_log=$(docker logs ehue-fakeha 2>&1)
 
 for line in "Connected to Home Assistant" "Started HTTP webserver" "Started HTTPS webserver" \
-  "Exported 2 lights"; do
+  "Exported 5 lights" "Segment strip light.test_strip (from emulated_hue.json): 3 zones"; do
   grep -qF "$line" <<<"$app_log" || fail "missing log line: $line"
 done
 for bad in "Failed to create HTTP" "Cannot connect to Home Assistant" "Traceback"; do
@@ -148,5 +153,37 @@ echo "Colour temperature call: ${ct_call:-none}"
 jq -e '.color_temp_kelvin == 2500 and (has("color_temp") | not)' \
   <<<"${ct_call#SERVICE homeassistant.turn_on }" >/dev/null \
   || fail "unexpected colour temperature call: ${ct_call:-none}"
+
+# segment strip: colour the bottom zone red; the strip gets one mqtt.publish with
+# segment_colors (red at the bottom, fading to black at the top), then all zones off
+zone_id() { jq -r --arg n "$1" 'to_entries[] | select(.value.name == $n) | .key' <<<"$lights"; }
+curl -fs --max-time 5 -X PUT -d '{"on": true, "bri": 254, "xy": [0.7, 0.29]}' \
+  "http://localhost:8080/api/$USER_ID/lights/$(zone_id "Test Strip bottom")/state" \
+  >/dev/null || fail "PUT strip zone failed"
+strip_call=""
+for _ in $(seq 1 10); do
+  strip_call=$(docker logs ehue-fakeha 2>&1 | grep '^SERVICE mqtt.publish ' | grep 'segment_colors' | tail -1 || true)
+  [ -n "$strip_call" ] && break
+  sleep 1
+done
+echo "Strip call: ${strip_call:-none}"
+strip_data=${strip_call#SERVICE mqtt.publish }
+jq -e '.topic == "zigbee2mqtt/Test Strip/set"' <<<"$strip_data" >/dev/null \
+  || fail "unexpected strip topic: ${strip_call:-none}"
+jq -e '.payload | fromjson | .state == "ON" and (.segment_colors | length == 10)
+  and .segment_colors[0].color.r > 200 and .segment_colors[0].color.g < 50
+  and .segment_colors[9].color.r < 50' <<<"$strip_data" >/dev/null \
+  || fail "unexpected strip payload: ${strip_call:-none}"
+curl -fs --max-time 5 -X PUT -d '{"on": false}' \
+  "http://localhost:8080/api/$USER_ID/lights/$(zone_id "Test Strip bottom")/state" \
+  >/dev/null || fail "PUT strip zone off failed"
+off_strip=""
+for _ in $(seq 1 10); do
+  off_strip=$(docker logs ehue-fakeha 2>&1 | grep '^SERVICE mqtt.publish ' | grep -F '\"state\": \"OFF\"' | tail -1 || true)
+  [ -n "$off_strip" ] && break
+  sleep 1
+done
+[ -n "$off_strip" ] || fail "strip was not switched off"
+if grep -qF "Traceback" <<<"$(docker logs ehue-app 2>&1)"; then fail "error in app log after strip test"; fi
 
 echo "Start test passed: app connected to the fake Home Assistant and serves the Hue API."

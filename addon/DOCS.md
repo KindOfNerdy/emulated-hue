@@ -1,7 +1,7 @@
 # Emulated HUE (Fork)
 
 Options: `http_port`, `https_port`, `use_default_ports_for_discovery`, `verbose`
-(as in the official add-on) and `include_labels` (see below).
+(as in the official add-on), `include_labels` and `segment_strips` (see below).
 
 ## Lowest free light ID
 
@@ -36,6 +36,44 @@ top-level key to `emulated_hue.json`:
   changing labels in Home Assistant or this option.
 - The log shows `include_labels [...]: exporting N of M lights` at startup.
 - Room groups built from Home Assistant areas ignore the filter.
+
+## LED strips as zone lights (`segment_strips`)
+
+Some LED strips can color each segment separately, e.g. the Aqara LED Strip T1
+in Zigbee2MQTT (`segment_colors`). Home Assistant only sees one light for it.
+With this option the add-on exports the strip as several zone lights instead,
+e.g. bottom, middle and top. A Hue client like a Philips TV with Ambilight+Hue
+colors each zone; the add-on blends the zones into a gradient over all segments.
+
+```yaml
+segment_strips:
+  - entity_id: light.led_strip
+    mqtt_topic: zigbee2mqtt/LED Strip
+    segments: 10
+    zones: 3
+    zone_names: bottom,middle,top
+```
+
+- `entity_id`: the strip's light entity in Home Assistant. It is replaced by the
+  zone lights (also when `include_labels` is set).
+- `mqtt_topic`: the Zigbee2MQTT topic of the strip (`/set` is added). The
+  MQTT integration must be set up in Home Assistant; the add-on sends one
+  `mqtt.publish` per update.
+- `segments`: number of segments. Aqara T1: 5 per metre (2 m = 10). Segment 1 is
+  the first zone (bottom).
+- `zones`: number of zone lights (default 3).
+- `zone_names`: comma separated, one per zone. The light name is
+  `<strip name> <zone name>`. Default: `bottom,middle,top` for 3 zones,
+  otherwise `zone 1`, `zone 2`, …
+- `interval_ms`: minimum time between two updates (default 350). Each distinct
+  color is one Zigbee command, so very short intervals can lose updates.
+- `decay_ms`: how long brighter colors take to fade (default 1000, 0 = off).
+  Rising brightness is shown at once, so short highlights stay visible.
+- `max_colors`: the gradient is reduced to this many colors (default 5).
+
+After adding a strip, restart the add-on and search for new lights in the
+client. Remove the old single strip light there. On a Philips TV, place the
+zone lights on top of each other (e.g. left bottom, left, left top).
 
 ## Updates
 

@@ -16,6 +16,8 @@ from emulated_hue.const import (
     HASS_SERVICE_TURN_ON,
 )
 
+from .segment_strip import SegmentStrip, split_zone_entity_id
+
 LOGGER = logging.getLogger(__name__)
 
 
@@ -31,6 +33,17 @@ class HomeAssistantController(HomeAssistantClient):
 
     # label_ids from "include_labels" in emulated_hue.json (None = export all)
     include_labels: set[str] | None = None
+    # strips exported as zone lights, by strip entity_id (add-on option segment_strips)
+    segment_strips: dict[str, SegmentStrip] | None = None
+
+    def _zone(self, entity_id: str) -> tuple[SegmentStrip, int] | None:
+        """Return (strip, zone index) if entity_id is a virtual strip zone."""
+        if not self.segment_strips or not (parts := split_zone_entity_id(entity_id)):
+            return None
+        strip = self.segment_strips.get(parts[0])
+        if strip is None or not 0 <= parts[1] < strip.config.zones:
+            return None
+        return strip, parts[1]
 
     async def async_turn_off(self, entity_id: str) -> None:
         """
@@ -39,6 +52,9 @@ class HomeAssistantController(HomeAssistantClient):
             :param entity_id: The ID of the entity.
             :param data: The service data.
         """
+        if zone := self._zone(entity_id):
+            zone[0].set_zone(zone[1], False)
+            return
         data = {HASS_ATTR_ENTITY_ID: entity_id}
         await self.call_service(HASS_DOMAIN_HOMEASSISTANT, HASS_SERVICE_TURN_OFF, data)
 
@@ -49,6 +65,9 @@ class HomeAssistantController(HomeAssistantClient):
             :param entity_id: The ID of the entity.
             :param data: The service data.
         """
+        if zone := self._zone(entity_id):
+            zone[0].set_zone(zone[1], True, data)
+            return
         data[HASS_ATTR_ENTITY_ID] = entity_id
         await self.call_service(HASS_DOMAIN_HOMEASSISTANT, HASS_SERVICE_TURN_ON, data)
 
@@ -58,6 +77,9 @@ class HomeAssistantController(HomeAssistantClient):
 
             :param entity_id: The ID of the entity.
         """
+        if zone := self._zone(entity_id):
+            strip, index = zone
+            return strip.zone_state(index, self.get_state(strip.config.entity_id, attribute=None))
         return self.get_state(entity_id, attribute=None)
 
     def get_device_attributes(self, device_id: str) -> dict:
@@ -113,6 +135,9 @@ class HomeAssistantController(HomeAssistantClient):
             :param entity_id: The ID of the entity.
             :return: A callable to remove the callback.
         """
+        if zone := self._zone(entity_id):
+            # zones follow the availability of the real strip
+            entity_id = zone[0].config.entity_id
         return self.register_event_callback(
             callback, event_filter="state_changed", entity_filter=entity_id
         )
@@ -128,8 +153,18 @@ class HomeAssistantController(HomeAssistantClient):
             :return: A list of entity IDs.
         """
         entities = [entity["entity_id"] for entity in self.items_by_domain(domain) if entity]
+        zones = []
+        if domain == "light" and self.segment_strips:
+            # a configured strip is replaced by its zones, independent of include_labels
+            zones = [
+                zone_id
+                for entity_id, strip in self.segment_strips.items()
+                if entity_id in entities
+                for zone_id in strip.zone_entity_ids
+            ]
+            entities = [e for e in entities if e not in self.segment_strips]
         if not self.include_labels:
-            return entities
+            return entities + zones
         try:
             registry = self.entity_registry
         except NotConnected:
@@ -137,7 +172,7 @@ class HomeAssistantController(HomeAssistantClient):
             LOGGER.warning(
                 "include_labels is set but the entity registry is not loaded, not filtering."
             )
-            return entities
+            return entities + zones
         filtered = [
             entity_id
             for entity_id in entities
@@ -151,7 +186,7 @@ class HomeAssistantController(HomeAssistantClient):
                 len(entities),
                 domain,
             )
-        return filtered
+        return filtered + zones
 
     async def async_get_area_entities(self, domain_filter: list | None = None) -> dict[str, dict]:
         """
@@ -176,5 +211,10 @@ class HomeAssistantController(HomeAssistantClient):
                 # check if entity or device attached to entity is in area
                 if entity["area_id"] == area_id or (device and device["area_id"] == area_id):
                     area_entities.append(entity["entity_id"])
+            # a strip is represented by its zone lights
+            for strip_id, strip in (self.segment_strips or {}).items():
+                if strip_id in area_entities:
+                    area_entities.remove(strip_id)
+                    area_entities.extend(strip.zone_entity_ids)
             result[area_id]["entities"] = area_entities
         return result

@@ -20,13 +20,26 @@
     }
   ],
   "options": {
-    "verbose": false
+    "verbose": false,
+    "segment_strips": []
   },
   "schema": {
     "http_port": "int?",
     "https_port": "int?",
     "use_default_ports_for_discovery": "bool?",
     "include_labels": "str?",
-    "verbose": "bool"
+    "verbose": "bool",
+    "segment_strips": [
+      {
+        "entity_id": "str",
+        "mqtt_topic": "str",
+        "segments": "int(1,50)?",
+        "zones": "int(1,10)?",
+        "zone_names": "str?",
+        "interval_ms": "int(100,5000)?",
+        "decay_ms": "int(0,10000)?",
+        "max_colors": "int(1,20)?"
+      }
+    ]
   }
 }
