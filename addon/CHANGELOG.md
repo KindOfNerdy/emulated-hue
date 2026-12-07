@@ -1,11 +1,16 @@
 # Changelog
 
+## 0.5.1
+
+- Segment strips: colours change at once on a scene cut; only the brightness fades out.
+
+Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
+
 ## 0.5.0
 
 - New option `segment_strips`: an LED strip with addressable segments (Zigbee2MQTT `segment_colors`, e.g. Aqara T1) is exported as several zone lights, e.g. bottom, middle and top. The add-on blends the zones into a gradient and sends it as one command.
 - Highlights show at once and fade out slowly; much darker segments switch off (`dark_threshold`). Zone names, update interval, fade time and number of colours are configurable.
 
-Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
 
 ## 0.4.2
 

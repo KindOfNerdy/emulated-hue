@@ -222,10 +222,23 @@ def segment_hues(
 
 
 def peak_hold(shown: RGB, target: RGB, alpha: float) -> RGB:
-    """Follow rising channels at once, let falling channels decay by alpha."""
-    return tuple(  # type: ignore[return-value]
-        t if t >= s else s + (t - s) * alpha for s, t in zip(shown, target, strict=True)
-    )
+    """
+    Hold the brightness of a zone, never its hue.
+
+    The hue follows the target at once, so a scene cut changes the color directly.
+    Rising brightness follows at once, falling brightness decays by alpha. A zone
+    that goes black keeps its last hue while it fades out.
+    """
+    level_shown, level_target = max(shown), max(target)
+    if level_target >= level_shown:
+        level = level_target
+    else:
+        level = level_shown + (level_target - level_shown) * alpha
+    hue = target if level_target > 0 else shown
+    top = max(hue)
+    if top <= 0:
+        return BLACK
+    return tuple(c * level / top for c in hue)  # type: ignore[return-value]
 
 
 @dataclass
