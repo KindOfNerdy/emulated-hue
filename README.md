@@ -16,6 +16,7 @@ This is a fork of [hass-emulated-hue/core](https://github.com/hass-emulated-hue/
 - The saved light state is used at startup until Home Assistant reports the current one.
 - New lights get the lowest free light ID instead of `max + 1` (Philips TVs only list IDs up to 63); a notification with a cleanup link shows up if an ID is higher.
 - Optional `include_labels` filter: only lights carrying a given Home Assistant label are exported.
+- Optional `segment_strips`: an LED strip with addressable segments (e.g. Aqara T1 via Zigbee2MQTT) shows up as several zone lights and is colored as a gradient.
 - Its own image (`ghcr.io/kindofnerdy/emulated-hue`, amd64 and aarch64), security-scanned and rebuilt automatically when the base image or Debian packages get updates.
 
 ## Features

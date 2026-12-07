@@ -14,3 +14,6 @@ configuration:
   include_labels:
     name: Export only lights with these labels
     description: Home Assistant label IDs (not display names), comma separated, e.g. ambilight. Only lights that carry one of these labels on the entity itself are exported. Empty means all lights. Restart the add-on after changes.
+  segment_strips:
+    name: Segment strips (LED strips as zone lights)
+    description: Export an addressable LED strip (Zigbee2MQTT segment_colors, e.g. Aqara T1) as several zone lights and blend them into a gradient. See the documentation for the fields. Restart the add-on after changes.

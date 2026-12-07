@@ -10,6 +10,7 @@ from .config import Config
 from .homeassistant import HomeAssistantController, parse_include_labels
 from .models import Controller
 from .scheduler import add_scheduler, remove_scheduler  # noqa
+from .segment_strip import SegmentStrip, parse_segment_strips
 
 LOGGER = logging.getLogger(__name__)
 
@@ -56,6 +57,34 @@ async def async_start(
             len(ctl.controller_hass.get_entities()),
             len(ctl.controller_hass.items_by_domain("light")),
         )
+    # LED strips exported as zone lights: add-on option, else key in emulated_hue.json
+    strip_option = load_json(SUPERVISOR_OPTIONS_FILE).get("segment_strips")
+    strip_source = "add-on option"
+    if not strip_option:
+        strip_option = ctl.config_instance.get_storage_value("segment_strips")
+        strip_source = "emulated_hue.json"
+    strips: dict[str, SegmentStrip] = {}
+    for conf in parse_segment_strips(strip_option):
+        if conf.entity_id in strips:
+            LOGGER.warning("segment_strips lists %s twice, using the last entry", conf.entity_id)
+        strips[conf.entity_id] = SegmentStrip(ctl.controller_hass, conf)
+    ctl.controller_hass.segment_strips = strips
+    for strip in strips.values():
+
+        async def strip_changed(event: str, event_details, strip=strip) -> None:
+            state = ctl.controller_hass.get_state(strip.config.entity_id, attribute=None)
+            strip.strip_state_changed((state or {}).get("state"))
+
+        ctl.controller_hass.register_state_changed_callback(strip_changed, strip.config.entity_id)
+        LOGGER.info(
+            "Segment strip %s (from %s): %s zones (%s) over %s segments via %s",
+            strip.config.entity_id,
+            strip_source,
+            strip.config.zones,
+            ", ".join(strip.config.zone_names),
+            strip.config.segments,
+            strip.config.mqtt_topic,
+        )
     # after a cleanup restart: give freed lights an id and notify in Home Assistant
     await ctl.config_instance.async_report_cleanup()
     return ctl
@@ -64,6 +93,9 @@ async def async_start(
 async def async_stop(ctl: Controller) -> None:
     """Shutdown all controllers."""
     await scheduler.async_stop()
+    if ctl.controller_hass:
+        for strip in (ctl.controller_hass.segment_strips or {}).values():
+            strip.stop()
     try:
         await ctl.controller_hass.disconnect()
     except AttributeError:

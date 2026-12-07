@@ -12,6 +12,8 @@ Differences to the official add-on:
 - New lights get the lowest free light ID instead of `max + 1`.
 - Optional `include_labels` filter: only lights carrying a given Home Assistant
   label are exported.
+- Optional `segment_strips`: an LED strip with addressable segments (e.g. Aqara
+  T1 via Zigbee2MQTT) shows up as several zone lights and is colored as a gradient.
 
 It ships its own image (`ghcr.io/kindofnerdy/emulated-hue`, amd64 and aarch64),
 built and security-scanned from this repository. Do not run it at the same time

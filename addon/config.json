@@ -1,6 +1,6 @@
 {
   "name": "Emulated HUE (Fork)",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "image": "ghcr.io/kindofnerdy/emulated-hue",
   "slug": "emulated_hue_fork",
   "description": "Hue Emulation for Home Assistant (maintained fork, works with Ambilight+Hue)",
@@ -20,13 +20,27 @@
     }
   ],
   "options": {
-    "verbose": false
+    "verbose": false,
+    "segment_strips": []
   },
   "schema": {
     "http_port": "int?",
     "https_port": "int?",
     "use_default_ports_for_discovery": "bool?",
     "include_labels": "str?",
-    "verbose": "bool"
+    "verbose": "bool",
+    "segment_strips": [
+      {
+        "entity_id": "str",
+        "mqtt_topic": "str",
+        "segments": "int(1,50)?",
+        "zones": "int(1,10)?",
+        "zone_names": "str?",
+        "interval_ms": "int(100,5000)?",
+        "decay_ms": "int(0,10000)?",
+        "max_colors": "int(1,20)?",
+        "dark_threshold": "int(0,100)?"
+      }
+    ]
   }
 }

@@ -19,6 +19,7 @@ AREA = {"area_id": "living_room", "name": "Living Room", "labels": []}
 DEVICES = [
     {"id": "dev1", "area_id": "living_room", "name": "Test Lamp"},
     {"id": "dev2", "area_id": "living_room", "name": "Test Color Lamp"},
+    {"id": "dev3", "area_id": "living_room", "name": "Test Strip"},
 ]
 ENTITIES = [
     {
@@ -31,6 +32,13 @@ ENTITIES = [
     {
         "entity_id": "light.test_color",
         "device_id": "dev2",
+        "area_id": None,
+        "disabled_by": None,
+        "labels": [],
+    },
+    {
+        "entity_id": "light.test_strip",
+        "device_id": "dev3",
         "area_id": None,
         "disabled_by": None,
         "labels": [],
@@ -65,6 +73,18 @@ STATES = [
             "color_temp_kelvin": None,
             "min_color_temp_kelvin": 2000,
             "max_color_temp_kelvin": 6535,
+        },
+        "last_changed": "2026-01-01T00:00:00+00:00",
+        "last_updated": "2026-01-01T00:00:00+00:00",
+        "context": {"id": "ci", "parent_id": None, "user_id": None},
+    },
+    {
+        # LED strip exported as zone lights (segment_strips in emulated_hue.json)
+        "entity_id": "light.test_strip",
+        "state": "off",
+        "attributes": {
+            "friendly_name": "Test Strip",
+            "supported_color_modes": ["color_temp", "xy"],
         },
         "last_changed": "2026-01-01T00:00:00+00:00",
         "last_updated": "2026-01-01T00:00:00+00:00",
