@@ -19,6 +19,7 @@ Same code base as "Emulated HUE (Fork)", packaged for testing next to it.
 - `data`: directory for `emulated_hue.json` and the certificates.
 - `include_labels`: same filter as in the production add-on (comma separated
   Home Assistant label IDs, e.g. `ambilight`). Empty exports all lights.
+- `segment_strips`: LED strips as zone lights, same as in the production add-on.
 - `verbose`: debug logging.
 
 ## What to check after a start
