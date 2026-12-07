@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1-dev.1
+
+- Segment strips: colours change at once on a scene cut; only the brightness fades out.
+
 ## 0.5.0-dev.3
 
 - Segment strips: `dark_threshold` defaults to 30 %, dark zones switch off earlier.

@@ -67,7 +67,7 @@ segment_strips:
   otherwise `zone 1`, `zone 2`, …
 - `interval_ms`: minimum time between two updates (default 350). Each distinct
   color is one Zigbee command, so very short intervals can lose updates.
-- `decay_ms`: how long brighter colors take to fade (default 1000, 0 = off).
+- `decay_ms`: how long the brightness takes to fade after a bright scene; colours change at once (default 1000, 0 = off).
   Rising brightness is shown at once, so short highlights stay visible.
 - `max_colors`: the gradient is reduced to this many colors (default 5).
 - `dark_threshold`: segments darker than this percentage of the brightest zone
