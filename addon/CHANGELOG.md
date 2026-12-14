@@ -1,10 +1,14 @@
 # Changelog
 
+## 0.5.2
+
+- Updated dependencies (automatic Dependabot update).
+
+Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
+
 ## 0.5.1
 
 - Segment strips: colours change at once on a scene cut; only the brightness fades out.
-
-Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
 
 ## 0.5.0
 
