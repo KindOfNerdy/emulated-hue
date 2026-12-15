@@ -1,10 +1,14 @@
 # Changelog
 
+## 0.5.3
+
+- Updated dependencies: python-slugify 9.2.0 → 9.2.1, uvloop 0.23.0 → 0.24.0, zeroconf 0.154.0 → 0.154.1
+
+Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
+
 ## 0.5.2
 
 - Updated dependencies (automatic Dependabot update).
-
-Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
 
 ## 0.5.1
 
