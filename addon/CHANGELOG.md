@@ -1,10 +1,14 @@
 # Changelog
 
+## 0.5.4
+
+- Segment strips: colours turn along the colour wheel over a few updates instead of switching hard (new option `fade_ms`, default 700, 0 = at once as before).
+
+Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
+
 ## 0.5.3
 
 - Updated dependencies: python-slugify 9.2.0 → 9.2.1, uvloop 0.23.0 → 0.24.0, zeroconf 0.154.0 → 0.154.1
-
-Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
 
 ## 0.5.2
 
