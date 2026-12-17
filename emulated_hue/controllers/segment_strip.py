@@ -8,7 +8,8 @@ Home Assistant `mqtt.publish` service, at most every `interval_ms`.
 
 Brightness rises at once and decays slowly (`decay_ms`), so short highlights
 stay visible although the strip is only updated a few times per second. The
-strip has a single brightness: segments show their hue at full strength, much
+strip itself switches colors hard, so the hue turns over a few updates along
+the color wheel (`fade_ms`). The strip has a single brightness: segments show their hue at full strength, much
 darker ones are switched off (`dark_threshold`).
 """
 
@@ -221,11 +222,42 @@ def segment_hues(
     return [full_hue(c) for c in reduce_colors(hues, max_colors)]
 
 
-def peak_hold(shown: RGB, target: RGB, alpha: float) -> RGB:
-    """
-    Hold the brightness of a zone, never its hue.
+GREY_SATURATION = 0.05  # below this a color has no usable hue (white, grey)
 
-    The hue follows the target at once, so a scene cut changes the color directly.
+
+def fade_hue(shown: RGB, target: RGB, step: float) -> RGB:
+    """
+    Turn the hue of shown towards target along the color wheel.
+
+    One call turns the hue by at most `step` of a half turn and changes the
+    saturation by at most `step`, so complementary colors take 1 / step calls
+    and pass through the colors in between instead of grey or white. Only the
+    hue matters: the result may have any strength. A black start or step >= 1
+    returns the target at once.
+    """
+    if step >= 1 or max(shown) <= 0 or max(target) <= 0:
+        return target
+    h_s, s_s, _ = colorsys.rgb_to_hsv(*(c / max(shown) for c in shown))
+    h_t, s_t, _ = colorsys.rgb_to_hsv(*(c / max(target) for c in target))
+    turn = (h_t - h_s + 0.5) % 1.0 - 0.5  # shortest way round, -0.5..0.5
+    if abs(turn) <= step / 2 and abs(s_t - s_s) <= step:
+        return target
+    if s_s < GREY_SATURATION:
+        hue = h_t  # from white: no hue to turn from, only the saturation fades
+    elif s_t < GREY_SATURATION:
+        hue = h_s  # to white: keep the hue while the saturation fades
+    else:
+        hue = (h_s + max(-step / 2, min(turn, step / 2))) % 1.0
+    sat = s_s + max(-step, min(s_t - s_s, step))
+    return tuple(c * 255 for c in colorsys.hsv_to_rgb(hue, sat, 1.0))  # type: ignore[return-value]
+
+
+def peak_hold(shown: RGB, target: RGB, alpha: float, hue_step: float = 1.0) -> RGB:
+    """
+    Hold the brightness of a zone and turn its hue smoothly.
+
+    The hue turns towards the target by hue_step (see fade_hue), so a scene cut
+    is spread over a few updates instead of one hard switch.
     Rising brightness follows at once, falling brightness decays by alpha. A zone
     that goes black keeps its last hue while it fades out.
     """
@@ -234,7 +266,7 @@ def peak_hold(shown: RGB, target: RGB, alpha: float) -> RGB:
         level = level_target
     else:
         level = level_shown + (level_target - level_shown) * alpha
-    hue = target if level_target > 0 else shown
+    hue = fade_hue(shown, target, hue_step) if level_target > 0 else shown
     top = max(hue)
     if top <= 0:
         return BLACK
@@ -252,6 +284,7 @@ class SegmentStripConfig:
     zone_names: list[str] = field(default_factory=list)
     interval_ms: int = 350
     decay_ms: int = 1000
+    fade_ms: int = 700
     max_colors: int = 5
     dark_threshold: int = 30
 
@@ -284,6 +317,7 @@ class SegmentStripConfig:
             zone_names=names,
             interval_ms=int(data.get("interval_ms") or 350),
             decay_ms=int(data.get("decay_ms") if data.get("decay_ms") is not None else 1000),
+            fade_ms=int(data.get("fade_ms") if data.get("fade_ms") is not None else 700),
             max_colors=int(data.get("max_colors") or 5),
             dark_threshold=int(
                 data.get("dark_threshold") if data.get("dark_threshold") is not None else 30
@@ -313,6 +347,7 @@ class SegmentStrip:
         self.zone_color: list[RGB] = [(255.0, 255.0, 255.0)] * config.zones
         self._shown: list[RGB] = [BLACK] * config.zones
         self._last_sent: tuple | None = None
+        self._was_busy = False
         self._strip_on: bool | None = None
         self._task: asyncio.Task | None = None
         self._wake = asyncio.Event()
@@ -395,6 +430,12 @@ class SegmentStrip:
             return 1.0
         return 1 - math.exp(-self.config.interval_ms / self.config.decay_ms)
 
+    def _hue_step(self) -> float:
+        """Part of a half turn of the color wheel per update (1 = at once)."""
+        if self.config.fade_ms <= 0:
+            return 1.0
+        return self.config.interval_ms / self.config.fade_ms
+
     async def _async_render(self) -> bool:
         """Send the current gradient if it changed; return True while still decaying."""
         if not any(self.zone_power):
@@ -408,8 +449,10 @@ class SegmentStrip:
         targets = [
             self.zone_color[i] if self.zone_power[i] else BLACK for i in range(self.config.zones)
         ]
-        alpha = self._decay_alpha()
-        self._shown = [peak_hold(s, t, alpha) for s, t in zip(self._shown, targets, strict=True)]
+        alpha, hue_step = self._decay_alpha(), self._hue_step()
+        self._shown = [
+            peak_hold(s, t, alpha, hue_step) for s, t in zip(self._shown, targets, strict=True)
+        ]
         busy = any(
             abs(s[k] - t[k]) > 2
             for s, t in zip(self._shown, targets, strict=True)
@@ -417,6 +460,9 @@ class SegmentStrip:
         )
         if not busy:
             self._shown = targets
+        # the last step of a fade or decay is sent even if small, so the strip ends on the target
+        settled = self._was_busy and not busy
+        self._was_busy = busy
 
         brightness = max(max(c) for c in self._shown)
         if brightness < 1:
@@ -435,7 +481,7 @@ class SegmentStrip:
             )
 
         key = (strip_brightness, tuple(colors))
-        if self._last_sent is not None and self._last_sent[0] == strip_brightness:
+        if not settled and self._last_sent is not None and self._last_sent[0] == strip_brightness:
             # small hue shifts (rounding, merging) are not worth a command: they flicker
             change = max(
                 abs(a[k] - b[k])

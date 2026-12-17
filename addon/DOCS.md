@@ -67,8 +67,12 @@ segment_strips:
   otherwise `zone 1`, `zone 2`, …
 - `interval_ms`: minimum time between two updates (default 350). Each distinct
   color is one Zigbee command, so very short intervals can lose updates.
-- `decay_ms`: how long the brightness takes to fade after a bright scene; colours change at once (default 1000, 0 = off).
-  Rising brightness is shown at once, so short highlights stay visible.
+- `decay_ms`: how long the brightness takes to fade after a bright scene
+  (default 1000, 0 = off). Rising brightness is shown at once, so short
+  highlights stay visible.
+- `fade_ms`: how long a change to the opposite colour takes (default 700,
+  0 = at once). The strip switches colours hard, so the add-on turns the hue
+  along the colour wheel over a few updates; smaller changes are faster.
 - `max_colors`: the gradient is reduced to this many colors (default 5).
 - `dark_threshold`: segments darker than this percentage of the brightest zone
   are switched off (default 30). Zigbee2MQTT sends only the hue of each segment
