@@ -1,10 +1,14 @@
 # Changelog
 
+## 0.5.5
+
+- Automatic rebuild on an updated base image or s6-overlay (security updates).
+
+Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
+
 ## 0.5.4
 
 - Segment strips: colours turn along the colour wheel over a few updates instead of switching hard (new option `fade_ms`, default 700, 0 = at once as before).
-
-Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
 
 ## 0.5.3
 
