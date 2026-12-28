@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.5-dev.1
+
+- Test: aiorun 2025.1.1 → 2026.12.1 (Dependabot #35).
+- Segment strips: hue turns along the colour wheel (`fade_ms`, as in 0.5.4).
+
 ## 0.5.1-dev.1
 
 - Segment strips: colours change at once on a scene cut; only the brightness fades out.
