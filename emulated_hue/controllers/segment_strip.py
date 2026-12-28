@@ -36,6 +36,8 @@ DEFAULT_ZONE_NAMES = {2: ["bottom", "top"], 3: ["bottom", "middle", "top"]}
 BRIGHTNESS_STEP = 8
 COLOR_STEP = 8
 HUE_TOLERANCE = 32  # max channel change (0-255) that is not sent on its own
+# a segment keeps its color slot unless another one is closer by this much (RGB distance)
+SEGMENT_STICKINESS = 32
 RETRY_SECONDS = 5
 
 RGB = tuple[float, float, float]
@@ -157,7 +159,9 @@ def gradient(zone_colors: list[RGB], segments: int) -> list[RGB]:
 
 
 def reduce_colors(
-    colors: list[tuple[int, int, int]], max_colors: int
+    colors: list[tuple[int, int, int]],
+    max_colors: int,
+    previous: list[tuple[int, int, int]] | None = None,
 ) -> list[tuple[int, int, int]]:
     """
     Merge the most similar colors until at most max_colors distinct ones remain.
@@ -187,12 +191,24 @@ def reduce_colors(
         del clusters[j]
     centers = [tuple(round(c) for c in center) for center, _ in clusters]
 
-    def nearest(color):
+    def distance(a, b) -> float:
+        return math.dist(a, b)
+
+    def nearest(index, color):
         if color == black:
             return black
-        return min(centers, key=lambda c: sum((c[k] - color[k]) ** 2 for k in range(3)))
+        best = min(centers, key=lambda c: distance(c, color))
+        before = previous[index] if previous else black
+        if before == black:
+            return best
+        # keep the slot of the last update unless another color fits clearly better,
+        # so segments at a boundary do not flip between neighbouring colors
+        kept = min(centers, key=lambda c: distance(c, before))
+        if distance(kept, color) <= distance(best, color) + SEGMENT_STICKINESS:
+            return kept
+        return best
 
-    return [nearest(color) for color in colors]  # type: ignore[misc]
+    return [nearest(i, color) for i, color in enumerate(colors)]  # type: ignore[misc]
 
 
 def full_hue(color: RGB | tuple[int, int, int]) -> tuple[int, int, int]:
@@ -206,7 +222,11 @@ def full_hue(color: RGB | tuple[int, int, int]) -> tuple[int, int, int]:
 
 
 def segment_hues(
-    colors: list[RGB], brightness: float, dark_threshold: int, max_colors: int
+    colors: list[RGB],
+    brightness: float,
+    dark_threshold: int,
+    max_colors: int,
+    previous: list[tuple[int, int, int]] | None = None,
 ) -> list[tuple[int, int, int]]:
     """
     Turn gradient colors into what the strip can show.
@@ -214,12 +234,13 @@ def segment_hues(
     Zigbee2MQTT converts each segment color to xy, so the strength of a color is
     lost and the strip has one brightness for all segments. Every segment gets
     its hue at full strength; segments darker than dark_threshold percent of the
-    brightest one are switched off (black).
+    brightest one are switched off (black). previous (the colors of the last
+    update) keeps segments in their color slot, see reduce_colors.
     """
     limit = brightness * dark_threshold / 100
     hues = [full_hue(c) if max(c) >= max(limit, 1) else (0, 0, 0) for c in colors]
     # merged colors are averages: bring them back to full strength
-    return [full_hue(c) for c in reduce_colors(hues, max_colors)]
+    return [full_hue(c) for c in reduce_colors(hues, max_colors, previous)]
 
 
 GREY_SATURATION = 0.05  # below this a color has no usable hue (white, grey)
@@ -474,11 +495,19 @@ class SegmentStrip:
                 brightness,
                 self.config.dark_threshold,
                 self.config.max_colors,
+                list(self._last_sent[1]) if self._last_sent else None,
             )
             # coarse steps: every brightness change is one more Zigbee command
             strip_brightness = max(
                 1, min(254, round(brightness / BRIGHTNESS_STEP) * BRIGHTNESS_STEP)
             )
+            # one step up or down is noise, not worth a command (the level pumps)
+            if (
+                self._last_sent is not None
+                and self._last_sent[0] > 1
+                and abs(strip_brightness - self._last_sent[0]) <= BRIGHTNESS_STEP
+            ):
+                strip_brightness = self._last_sent[0]
 
         key = (strip_brightness, tuple(colors))
         if not settled and self._last_sent is not None and self._last_sent[0] == strip_brightness:
