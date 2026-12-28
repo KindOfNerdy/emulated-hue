@@ -1,10 +1,14 @@
 # Changelog
 
+## 0.5.6
+
+- Updated dependencies (automatic Dependabot update).
+
+Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
+
 ## 0.5.5
 
 - Automatic rebuild on an updated base image or s6-overlay (security updates).
-
-Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
 
 ## 0.5.4
 
