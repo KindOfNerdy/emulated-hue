@@ -1,10 +1,15 @@
 # Changelog
 
+## 0.5.7
+
+- Segment strips: segments keep their colour unless another one fits clearly better, so colour borders no longer jump back and forth.
+- Segment strips: brightness changes of one step are not sent, so the strip no longer pumps.
+
+Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
+
 ## 0.5.6
 
 - Updated dependencies: aiorun 2025.1.1 → 2026.12.1
-
-Enjoying the add-on? A ⭐ on GitHub helps others find it, or [buy me a coffee on Ko-fi](https://ko-fi.com/kindofnerdy) ☕
 
 ## 0.5.6
 
